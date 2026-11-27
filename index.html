@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111111">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<title>عدسة — كاميرا الفلاتر</title>
+<style>
+:root{color-scheme:dark;--bg:#090909;--panel:#171717;--muted:#999;--accent:#f5c56b;--white:#f7f4ee}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100svh}
+.app{max-width:520px;margin:auto;padding:env(safe-area-inset-top) 16px calc(18px + env(safe-area-inset-bottom))}
+header{height:58px;display:flex;align-items:center;justify-content:space-between}
+.brand{font-size:21px;font-weight:800;letter-spacing:.3px}.brand span{color:var(--accent)}
+.top-actions{display:flex;gap:9px}.small{border:1px solid #333;background:#1a1a1a;color:#fff;border-radius:50%;width:38px;height:38px;font-size:17px}
+.stage{position:relative;width:100%;aspect-ratio:3/4;background:#202020;border-radius:25px;overflow:hidden;box-shadow:0 18px 55px #0009}
+#video{width:100%;height:100%;object-fit:cover;display:none}
+#placeholder{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#bbb;text-align:center;padding:25px;background:radial-gradient(ellipse at center,#303030,#121212 70%)}
+.cam-icon{font-size:48px;opacity:.8}.hint{font-size:13px;line-height:1.7;color:#999}
+.overlay{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:15px}
+.pill{align-self:flex-start;background:#0008;border:1px solid #ffffff30;padding:7px 11px;border-radius:20px;font-size:11px;backdrop-filter:blur(8px)}
+.gridlines{position:absolute;inset:0;pointer-events:none;opacity:.22;background:linear-gradient(90deg,transparent 33.1%,#fff 33.3%,transparent 33.5%,transparent 66.4%,#fff 66.6%,transparent 66.8%),linear-gradient(0deg,transparent 33.1%,#fff 33.3%,transparent 33.5%,transparent 66.4%,#fff 66.6%,transparent 66.8%)}
+.status{min-height:42px;display:flex;align-items:center;justify-content:center;color:#e7b96b;font-size:12px;text-align:center}
+.section-head{display:flex;justify-content:space-between;align-items:center;margin:12px 2px 10px}
+.section-head strong{font-size:14px}.section-head span{font-size:11px;color:var(--muted)}
+.filters{display:flex;gap:10px;overflow-x:auto;padding:2px 1px 12px;scrollbar-width:none}.filters::-webkit-scrollbar{display:none}
+.filter{flex:0 0 76px;background:transparent;border:1px solid #333;border-radius:13px;padding:5px;color:#ddd;text-align:center}
+.filter.active{border-color:var(--accent);background:#f5c56b14;color:var(--accent)}
+.thumb{height:54px;border-radius:8px;margin-bottom:6px;background:linear-gradient(135deg,#b77d52,#273d43);position:relative;overflow:hidden}
+.thumb:after{content:"";position:absolute;inset:0;background:var(--fx,none)}
+.filter small{font-size:11px;white-space:nowrap}
+.controls{display:flex;align-items:center;justify-content:space-between;padding:12px 6px 4px}
+.control{border:1px solid #393939;background:#1b1b1b;color:#fff;width:48px;height:48px;border-radius:50%;font-size:19px}
+.shutter{width:72px;height:72px;border:4px solid #f5f2e9;background:#fff;border-radius:50%;box-shadow:0 0 0 5px #ffffff22}
+.shutter:active{transform:scale(.94)}
+.bottom-note{text-align:center;font-size:10px;color:#777;margin-top:13px;line-height:1.6}
+.bg-credit{display:flex;justify-content:center;margin-top:8px;font-size:11px;color:#bda06d}
+.bg-credit a{color:#f5c56b;text-decoration:none;margin-right:4px}
+.gallery{display:flex;gap:8px;overflow-x:auto;margin-top:10px}.shot{width:58px;height:72px;object-fit:cover;border-radius:8px;border:1px solid #444}
+button{cursor:pointer}button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media(min-width:600px){.app{padding-top:12px}.stage{max-height:68vh}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div class="brand">عَـدسَـة<span>.</span></div>
+  <div class="top-actions">
+    <button class="small" id="bgBtn" aria-label="اختيار خلفية" title="اختيار خلفية">▧</button>
+    <input id="bgInput" type="file" accept="image/*" hidden>
+    <a class="small" href="https://www.instagram.com/k6w_w/" target="_blank" rel="noopener" aria-label="Instagram" title="Instagram" style="display:grid;place-items:center;text-decoration:none">◎</a>
+    <button class="small" id="gridBtn" aria-label="الشبكة">▦</button>
+    <button class="small" id="galleryBtn" aria-label="المعرض">▣</button>
+  </div>
+</header>
+<main>
+  <div class="stage">
+    <video id="video" autoplay playsinline muted></video>
+    <div id="placeholder"><div class="cam-icon">◎</div><b>كاميرتك بانتظارك</b><div class="hint">اضغط «تشغيل الكاميرا» واسمح بالوصول للكاميرا</div><button id="startBtn" style="background:#f5c56b;color:#151515;border:0;border-radius:22px;padding:12px 22px;font-weight:800">تشغيل الكاميرا</button></div>
+    <div class="gridlines" id="gridlines" hidden></div>
+    <div class="overlay"><div class="pill" id="filterLabel">ORIGINAL · 01</div><div></div></div>
+  </div>
+  <div class="status" id="status" role="status">جاهز للتصوير</div>
+  <div class="section-head"><strong>اختَر طابع الصورة</strong><span>اسحب لمشاهدة الفلاتر</span></div>
+  <div class="filters" id="filters"></div>
+  <div class="controls">
+    <button class="control" id="switchBtn" aria-label="تبديل الكاميرا">↻</button>
+    <button class="shutter" id="captureBtn" aria-label="التقاط صورة"></button>
+    <button class="control" id="flashBtn" aria-label="الفلاش">⚡</button>
+  </div>
+  <div class="section-head"><strong>آخر الصور</strong><span id="count">0 صورة</span></div>
+  <div class="gallery" id="gallery"></div>
+  <div class="bottom-note">تُعالج الفلاتر داخل جهازك. الصور لا تُرفع إلى أي خادم.<br>لعمل الكاميرا على iPhone افتح الموقع عبر HTTPS أول مرة، ثم يمكن استخدامه دون إنترنت بعد تثبيته وتحميله.</div>
+  <div class="bg-credit">تابع المطوّر على <a href="https://www.instagram.com/k6w_w/" target="_blank" rel="noopener">@k6w_w</a></div>
+</main>
+</div>
+<script>
+const presets=[
+ {name:"أصلي",code:"ORIGINAL",css:"none",label:"01"},
+ {name:"كوداك",code:"KODAK GOLD",css:"saturate(1.35) sepia(.22) contrast(1.08) brightness(1.04)",label:"02"},
+ {name:"فوجي",code:"FUJI 400",css:"saturate(.82) contrast(1.12) sepia(.12) hue-rotate(8deg)",label:"03"},
+ {name:"بورtra",code:"PORTRA 400",css:"saturate(.78) sepia(.18) brightness(1.08) contrast(.92)",label:"04"},
+ {name:"بولارويد",code:"POLAROID",css:"sepia(.28) saturate(.78) contrast(.92) brightness(1.08)",label:"05"},
+ {name:"أبيض وأسود",code:"MONO",css:"grayscale(1) contrast(1.16)",label:"06"},
+ {name:"ريترو",code:"RETRO 90s",css:"sepia(.38) saturate(1.45) contrast(1.12)",label:"07"},
+ {name:"سينمائي",code:"CINEMA",css:"contrast(1.22) saturate(.72) brightness(.9)",label:"08"},
+ {name:"بارد",code:"COOL TONE",css:"saturate(.9) hue-rotate(18deg) contrast(1.08)",label:"09"},
+ {name:"دافئ",code:"WARM TONE",css:"sepia(.2) saturate(1.2) brightness(1.04)",label:"10"}
+];
+const video=document.getElementById('video'), placeholder=document.getElementById('placeholder');
+const statusEl=document.getElementById('status'), filtersEl=document.getElementById('filters');
+let stream=null, facing='environment', current=0, torch=false, shots=[];
+function renderFilters(){
+ filtersEl.innerHTML='';
+ presets.forEach((p,i)=>{
+  const b=document.createElement('button');b.className='filter'+(i===current?' active':'');
+  const t=document.createElement('div');t.className='thumb';t.style.filter=p.css;
+  const s=document.createElement('small');s.textContent=p.name;
+  b.append(t,s);b.onclick=()=>selectFilter(i);filtersEl.append(b);
+ });
+}
+function selectFilter(i){current=i;video.style.filter=presets[i].css;document.getElementById('filterLabel').textContent=presets[i].code+' · '+presets[i].label;renderFilters();}
+async function startCamera(){
+ if(!navigator.mediaDevices?.getUserMedia){statusEl.textContent='المتصفح لا يدعم الكاميرا هنا. افتح الموقع عبر HTTPS في Safari.';return;}
+ try{
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+  stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:facing},width:{ideal:1920},height:{ideal:2560}}});
+  video.srcObject=stream;video.style.display='block';placeholder.style.display='none';video.style.filter=presets[current].css;
+  statusEl.textContent='الكاميرا تعمل — اختَر فلترك والتقط صورتك';
+ }catch(e){statusEl.textContent=e.name==='NotAllowedError'?'اسمح للمتصفح باستخدام الكاميرا من إعدادات الموقع.':'تعذّر تشغيل الكاميرا: '+e.message;}
+}
+document.getElementById('startBtn').onclick=startCamera;
+document.getElementById('switchBtn').onclick=()=>{facing=facing==='environment'?'user':'environment';startCamera();};
+document.getElementById('captureBtn').onclick=()=>{
+ if(!stream||!video.videoWidth){statusEl.textContent='شغّل الكاميرا أولاً';return;}
+ const c=document.createElement('canvas');c.width=video.videoWidth;c.height=video.videoHeight;
+ const ctx=c.getContext('2d');
+ if(facing==='user'){ctx.translate(c.width,0);ctx.scale(-1,1);}
+ ctx.filter=presets[current].css;ctx.drawImage(video,0,0,c.width,c.height);ctx.filter='none';
+ const url=c.toDataURL('image/jpeg',.92);shots.unshift(url);renderGallery();
+ const a=document.createElement('a');a.href=url;a.download='adasa-'+Date.now()+'.jpg';a.click();
+ statusEl.textContent='تم التقاط الصورة وحفظها — ✨';
+};
+document.getElementById('flashBtn').onclick=async()=>{
+ if(!stream){statusEl.textContent='شغّل الكاميرا أولاً';return;}
+ const track=stream.getVideoTracks()[0];
+ try{torch=!torch;await track.applyConstraints({advanced:[{torch}]});statusEl.textContent=torch?'الفلاش مفعّل':'الفلاش مطفأ';}
+ catch(e){torch=false;statusEl.textContent='الفلاش غير مدعوم من هذا الجهاز أو المتصفح';}
+};
+document.getElementById('gridBtn').onclick=()=>{const g=document.getElementById('gridlines');g.hidden=!g.hidden;};
+document.getElementById('galleryBtn').onclick=()=>document.getElementById('gallery').scrollIntoView({behavior:'smooth',block:'center'});
+function renderGallery(){
+ const el=document.getElementById('gallery');el.innerHTML='';
+ shots.slice(0,12).forEach(src=>{const im=document.createElement('img');im.src=src;im.className='shot';im.onclick=()=>{const a=document.createElement('a');a.href=src;a.download='adasa-photo.jpg';a.click();};el.append(im);});
+ document.getElementById('count').textContent=shots.length+' صورة';
+}
+document.getElementById('bgBtn').onclick=()=>document.getElementById('bgInput').click();
+document.getElementById('bgInput').onchange=(e)=>{
+ const file=e.target.files && e.target.files[0];
+ if(!file)return;
+ if(!file.type.startsWith('image/')){statusEl.textContent='اختَر صورة حتى تستخدمها كخلفية';return;}
+ const reader=new FileReader();
+ reader.onload=()=>{document.body.style.backgroundImage=`linear-gradient(#090909cc,#090909cc),url("${reader.result}")`;document.body.style.backgroundSize='cover';document.body.style.backgroundPosition='center';statusEl.textContent='تم تعيين الخلفية على هذه الصفحة';};
+ reader.readAsDataURL(file);
+};
+renderFilters();selectFilter(0);
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script>
+</body>
+</html>
